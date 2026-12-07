@@ -6,41 +6,66 @@
   bottom: 30px;
   z-index: var(--z-nav);
   transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+
+  :global(html[data-coming-soon]) & {
+    opacity: 0;
+  }
+
+  @include down("mobile") {
+    bottom: 25px;
+  }
 }
 
 .pill {
-  @include hidden-before-reveal;
-
   display: flex;
   align-items: center;
-  gap: 13px;
   height: 60px;
-  padding: 0 28px 0 8px;
+  padding: 0 8px;
   background-color: var(--color-bg);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-soft);
-
-  @include hover {
-    .icon {
-      transform: translateX(3px);
-    }
-  }
+  pointer-events: auto;
 }
 
 .icon {
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  transition: transform var(--duration-base) var(--ease-out-expo);
 }
 
-.label {
+.line {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.lineInner {
+  @include hidden-before-reveal;
+
+  display: flex;
+  flex-flow: row nowrap;
+  justify-content: center;
+  gap: 0.35em;
+  width: max-content;
   font-family: var(--ff-sans);
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 24px;
+  font-size: fluid(11, 12);
+  font-weight: 400;
+  line-height: 18px;
   letter-spacing: var(--ls-body);
+  text-align: center;
+  text-transform: uppercase;
   color: var(--color-text-muted);
   white-space: nowrap;
+
+  @include down("tablet") {
+    flex-direction: column;
+    gap: 0;
+  }
 }

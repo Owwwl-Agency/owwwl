@@ -88,8 +88,9 @@ export function ProjectDialog() {
     };
     dialog.addEventListener("cancel", onCancel);
 
-    const unsubscribe = subscribeProjectDialog(({ origin: trigger }) => {
+    const unsubscribe = subscribeProjectDialog(({ origin: trigger, tab: nextTab }) => {
       if (dialog.open) return;
+      if (nextTab) setTab(nextTab);
       const rect = trigger?.getBoundingClientRect();
       const point = rect
         ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }

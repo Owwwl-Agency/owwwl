@@ -8,3 +8,8 @@ export const FOOTER_SOCIALS = [
   { label: "Facebook", href: "https://www.facebook.com/" },
   { label: "Twitter", href: "https://twitter.com/" },
 ] as const;
+
+export const COMING_SOON_SOCIALS = [
+  { label: "Behance", href: "https://www.behance.net/" },
+  { label: "Dribbble", href: "https://dribbble.com/" },
+] as const;

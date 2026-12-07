@@ -22,9 +22,13 @@
   transform: translate3d(var(--pan-x, 0px), var(--pan-y, 0px), 0);
 }
 
-.media {
+.shot {
   position: relative;
   pointer-events: auto;
+}
+
+.media {
+  position: relative;
   aspect-ratio: var(--card-ratio);
   overflow: hidden;
   background-color: var(--color-ink-05);
@@ -33,6 +37,90 @@
 .image {
   object-fit: cover;
   transform-origin: 50% 100%;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  clip-path: inset(100% 0 0 0);
+}
+
+.frameImage {
+  object-fit: cover;
+  transform-origin: 50% 100%;
+}
+
+.marquee {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  z-index: 1;
+  overflow: hidden;
+  height: rem(30);
+  // 40px grid gap, 30px line: sit in the middle of the two images.
+  margin-top: 5px;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  animation: hero-marquee 28s linear infinite;
+
+  @include reduced-motion {
+    animation: none;
+  }
+}
+
+.marqueeSet {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 100%;
+  column-gap: 6px;
+  padding-right: 6px;
+}
+
+.word {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 100%;
+  font-family: var(--ff-system);
+  font-size: rem(12);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-ink);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sep {
+  display: flex;
+  flex: 0 0 1px;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  width: 1px;
+  height: 9px;
+  overflow: visible;
+
+  svg {
+    display: block;
+    overflow: visible;
+  }
+}
+
+@keyframes hero-marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
 .caption {
@@ -61,4 +149,15 @@
 .captionLine {
   display: block;
   white-space: nowrap;
+}
+
+// Sequence cards: one line when the image is wide enough, two lines when it is not.
+.card[data-hero-card="sequence"] .caption {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.35em;
+  row-gap: 0;
+  width: 100%;
+  margin-left: 0;
 }

@@ -5,7 +5,15 @@ type FooterOverlayOptions = {
   /** Whether the page underneath has finished its own animation. */
   canOpen: () => boolean;
   onOpen: () => void;
+  /** Called when the overlay starts sliding away. */
+  onClose?: () => void;
   onClosed: () => void;
+  /** While the overlay is open, a further scroll down. Return true if the page should stay. */
+  consumeDown?: (delta?: number) => boolean;
+  /** While the overlay is open, a scroll up. Return true to keep the overlay instead of closing. */
+  consumeUp?: (delta?: number) => boolean;
+  openDuration?: number;
+  closeDuration?: number;
 };
 
 const OPEN_DURATION = 1.3;
@@ -29,7 +37,17 @@ const inModal = (target: EventTarget | null) => target instanceof Element && tar
  * page slides it up over everything; a gesture up slides it away. While it is open (or moving)
  * the page underneath does not scroll.
  */
-export function createFooterOverlay({ footer, canOpen, onOpen, onClosed }: FooterOverlayOptions) {
+export function createFooterOverlay({
+  footer,
+  canOpen,
+  onOpen,
+  onClose,
+  onClosed,
+  consumeDown,
+  consumeUp,
+  openDuration = OPEN_DURATION,
+  closeDuration = CLOSE_DURATION,
+}: FooterOverlayOptions) {
   let open = false;
   let tween: gsap.core.Tween | null = null;
   let lastWheel = 0;
@@ -54,7 +72,7 @@ export function createFooterOverlay({ footer, canOpen, onOpen, onClosed }: Foote
     onOpen();
     tween = gsap.to(footer, {
       yPercent: 0,
-      duration: OPEN_DURATION,
+      duration: openDuration,
       ease: EASE,
       onComplete: () => {
         tween = null;
@@ -67,9 +85,10 @@ export function createFooterOverlay({ footer, canOpen, onOpen, onClosed }: Foote
     if (!open) return;
     open = false;
     tween?.kill();
+    onClose?.();
     tween = gsap.to(footer, {
       yPercent: 100,
-      duration: CLOSE_DURATION,
+      duration: closeDuration,
       ease: EASE,
       onComplete: () => {
         tween = null;
@@ -109,8 +128,13 @@ export function createFooterOverlay({ footer, canOpen, onOpen, onClosed }: Foote
 
     if (!blocking()) {
       if (!(event.deltaY > 0 && deliberate && show())) return;
+    } else if (tween) {
+      block(event);
+      return;
+    } else if (event.deltaY > 0) {
+      if (deliberate) consumeDown?.();
     } else if (event.deltaY < 0 && footer.scrollTop <= 0) {
-      hide();
+      if (!(deliberate && consumeUp?.())) hide();
     }
     block(event);
   };
@@ -125,8 +149,11 @@ export function createFooterOverlay({ footer, canOpen, onOpen, onClosed }: Foote
     const delta = touchY - event.touches[0].clientY;
 
     if (!touchHandled && delta > SWIPE_THRESHOLD && show()) touchHandled = true;
-    else if (!touchHandled && delta < -SWIPE_THRESHOLD && open && footer.scrollTop <= 0) {
-      hide();
+    else if (!touchHandled && delta > SWIPE_THRESHOLD && open && !tween) {
+      consumeDown?.(delta);
+      touchHandled = true;
+    } else if (!touchHandled && delta < -SWIPE_THRESHOLD && open && footer.scrollTop <= 0 && !tween) {
+      if (!consumeUp?.(delta)) hide();
       touchHandled = true;
     }
     if (blocking()) block(event);
@@ -141,8 +168,13 @@ export function createFooterOverlay({ footer, canOpen, onOpen, onClosed }: Foote
 
     if (!blocking()) {
       if (!(down && show())) return;
+    } else if (tween) {
+      event.preventDefault();
+      return;
+    } else if (down) {
+      consumeDown?.(window.innerHeight * 0.12);
     } else if (up) {
-      hide();
+      if (!consumeUp?.(-window.innerHeight * 0.12)) hide();
     }
     event.preventDefault();
   };
@@ -153,8 +185,18 @@ export function createFooterOverlay({ footer, canOpen, onOpen, onClosed }: Foote
   window.addEventListener("touchmove", onTouchMove, options);
   window.addEventListener("keydown", onKeyDown, { capture: true });
 
+  const forceClose = () => {
+    open = false;
+    tween?.kill();
+    tween = null;
+    onClose?.();
+    gsap.set(footer, { yPercent: 100, visibility: "hidden" });
+    onClosed();
+  };
+
   return {
     close: hide,
+    forceClose,
     destroy() {
       tween?.kill();
       window.removeEventListener("wheel", onWheel, options);

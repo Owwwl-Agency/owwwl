@@ -1,4 +1,5 @@
 import type Lenis from "lenis";
+import { HERO_GRID_SCROLL_SCREENS } from "@/components/sections/Hero/Hero";
 
 let lenis: Lenis | null = null;
 
@@ -11,17 +12,37 @@ export function setLenis(instance: Lenis | null) {
 }
 
 /** ~1.3s per screen of distance, so the hero animations play back slowly. */
-export function scrollToTop() {
+const SECONDS_PER_SCREEN = 1.3;
+/** Hero ScrollTrigger `scrub` — the cards lag the scroll by this much. */
+const HERO_SCRUB = 0.8;
+
+function durationFor(screens: number, extra = 0) {
+  return Math.min(Math.max(screens * SECONDS_PER_SCREEN + extra, 2), 8);
+}
+
+function scrollToY(target: number, extra = 0) {
   if (!lenis) {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: target, behavior: "smooth" });
     return;
   }
 
-  const screens = window.scrollY / window.innerHeight;
-  lenis.scrollTo(0, {
-    duration: Math.min(Math.max(screens * 1.3, 2), 8),
+  const screens = Math.abs(target - window.scrollY) / window.innerHeight;
+  lenis.scrollTo(target, {
+    duration: durationFor(screens, extra),
     easing: easeInOutSine,
     lock: true,
     force: true,
   });
+}
+
+export function scrollToTop() {
+  scrollToY(0);
+}
+
+/** Scrolls until the hero cards sit in the grid — the same spot where the down button hides. */
+export function scrollToHeroGrid() {
+  const target = window.innerHeight * HERO_GRID_SCROLL_SCREENS;
+  if (window.scrollY >= target - 4) return;
+  // Subtract scrub so the cards land as the scroll finishes, matching Back To Top.
+  scrollToY(target, -HERO_SCRUB);
 }

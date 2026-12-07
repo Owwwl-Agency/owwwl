@@ -1,6 +1,7 @@
 export type ProjectDialogRequest = {
   /** The control that opened the dialog: the opening animation grows out of it. */
   origin?: Element | null;
+  tab?: "project" | "meet";
 };
 
 type Listener = (request: ProjectDialogRequest) => void;

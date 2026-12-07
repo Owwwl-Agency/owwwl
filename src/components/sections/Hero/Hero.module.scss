@@ -30,6 +30,14 @@
   overflow: clip;
 }
 
+.shrink {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform-origin: 50% 50%;
+}
+
 .title {
   @include hidden-before-reveal;
 
@@ -62,4 +70,53 @@
   // Moisette has taller metrics than New York; keep it from stretching the line box.
   line-height: 0;
   white-space: nowrap;
+}
+
+.hero[data-project-cursor] {
+  cursor: none;
+
+  * {
+    cursor: none;
+  }
+}
+
+.cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: rem(5);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  will-change: transform;
+}
+
+.cursorLabel,
+.cursorPlus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: rem(40);
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--ff-system);
+  font-size: rem(12);
+  font-weight: 500;
+  line-height: rem(18);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  box-shadow: var(--shadow-soft);
+}
+
+.cursorLabel {
+  width: rem(116);
+  border-radius: rem(5);
+}
+
+.cursorPlus {
+  width: rem(40);
+  border-radius: 50%;
 }

@@ -1,0 +1,8 @@
+{
+  "name": "Owwwl Agency",
+  "short_name": "Owwwl",
+  "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }],
+  "theme_color": "#FEFBF6",
+  "background_color": "#FEFBF6",
+  "display": "browser"
+}

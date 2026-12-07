@@ -20,8 +20,6 @@ const TITLE_LINES: ReactNode[] = [
 ];
 
 const TOP_LAYER = HERO_CARDS.length * 2;
-/** Opacity of a grid card image under the pointer. */
-const HOVER_OPACITY = 0.5;
 /** Gap between grid cards in the design, kept as free space around the grid when panning. */
 const DESIGN_GAP = 40;
 
@@ -35,7 +33,7 @@ const SCROLL = {
   /** Scroll needed for the stacked cards to spread out into the grid. */
   spread: 1.2,
   /** Scroll during which the finished grid stays pinned. */
-  spreadHold: 0.3,
+  spreadHold: 0.08,
   spreadEase: "power2.inOut",
   /** Seconds the animation takes to catch up with the scroll position. */
   scrub: 0.8,
@@ -44,11 +42,16 @@ const SCROLL = {
 const SCROLL_LENGTH =
   HERO_CARDS.length * (SCROLL.enter + SCROLL.hold) + SCROLL.spread + SCROLL.spreadHold;
 
+/** Viewport heights of scroll from the top until the cards rest in the grid. */
+export const HERO_GRID_SCROLL_SCREENS =
+  HERO_CARDS.length * (SCROLL.enter + SCROLL.hold) + SCROLL.spread;
+
 export function Hero() {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const gridProbe = useRef<HTMLDivElement>(null);
+  const cursor = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
@@ -131,14 +134,8 @@ export function Hero() {
         const gridX = (_: number, el: HTMLElement) => Number(el.dataset.gridX) * unit();
         const gridY = (_: number, el: HTMLElement) => Number(el.dataset.gridY) * unit();
         const spreading = [...cards.slice(0, -1), ...gridCards];
-        const centerCaption = centerCard.querySelector("[data-hero-card-caption]");
         const captions = [...cards, ...gridCards].flatMap(
           (card) => card.querySelector("[data-hero-card-caption]") ?? [],
-        );
-
-        gsap.set(
-          gridCards.map((card) => card.querySelector("[data-hero-card-caption]")),
-          { autoAlpha: 0 },
         );
 
         tl.addLabel("spread")
@@ -168,13 +165,8 @@ export function Hero() {
             { scale: () => 1 / gridScale(), duration: SCROLL.spread, ease: SCROLL.spreadEase },
             "spread",
           )
-          // Hide the caption while cards slide past it, bring it back once the grid has opened.
-          .to(centerCaption, { autoAlpha: 0, duration: SCROLL.spread * 0.15 }, "spread")
-          .to(
-            centerCaption,
-            { autoAlpha: 1, duration: SCROLL.spread * 0.25, ease: EASE.outQuart },
-            `spread+=${SCROLL.spread * 0.75}`,
-          )
+          // Hide the intro captions; hover marquees take over once the grid is open.
+          .to(captions, { autoAlpha: 0, duration: SCROLL.spread * 0.15 }, "spread")
           .addLabel("gridReady")
           .to({}, { duration: SCROLL.spreadHold });
 
@@ -183,11 +175,11 @@ export function Hero() {
         const allCards = [...spreading, centerCard];
         const interactions = createGridInteractions({
           stage: stage.current!,
+          cursor: cursor.current!,
           cards: allCards,
-          center: centerCard,
           topLayer: TOP_LAYER,
-          hoverOpacity: HOVER_OPACITY,
           panEnabled: !reduce,
+          reducedMotion: reduce,
           getScale: gridScale,
           getPadding: () => DESIGN_GAP * unit(),
           getBounds: () => {
@@ -234,27 +226,33 @@ export function Hero() {
   return (
     <section ref={root} className={styles.hero} data-footer-gate>
       <div ref={stage} className={styles.stage}>
-        <div ref={gridProbe} className={styles.gridProbe} aria-hidden />
-        <h1 ref={title} className={styles.title}>
-          {TITLE_LINES.map((line, index) => (
-            <span
-              key={index}
-              className={styles.line}
-              style={{ "--layer": index * 2 + 1 } as CSSProperties}
-            >
-              <span className={styles.lineInner}>{line}</span>
-            </span>
+        <div className={styles.shrink} data-hero-shrink>
+          <div ref={gridProbe} className={styles.gridProbe} aria-hidden />
+          <h1 ref={title} className={styles.title}>
+            {TITLE_LINES.map((line, index) => (
+              <span
+                key={index}
+                className={styles.line}
+                style={{ "--layer": index * 2 + 1 } as CSSProperties}
+              >
+                <span className={styles.lineInner}>{line}</span>
+              </span>
+            ))}
+          </h1>
+
+          {/* Rendered before the sequence cards so the center card stays on top at the same z-index. */}
+          {HERO_GRID_CARDS.map((card) => (
+            <HeroCard key={card.id} card={card} layer={TOP_LAYER} kind="grid" />
           ))}
-        </h1>
 
-        {/* Rendered before the sequence cards so the center card stays on top at the same z-index. */}
-        {HERO_GRID_CARDS.map((card) => (
-          <HeroCard key={card.id} card={card} layer={TOP_LAYER} kind="grid" />
-        ))}
-
-        {HERO_CARDS.map((card, index) => (
-          <HeroCard key={card.id} card={card} layer={index * 2 + 2} kind="sequence" />
-        ))}
+          {HERO_CARDS.map((card, index) => (
+            <HeroCard key={card.id} card={card} layer={index * 2 + 2} kind="sequence" />
+          ))}
+        </div>
+      </div>
+      <div ref={cursor} className={styles.cursor} aria-hidden>
+        <span className={styles.cursorLabel}>View project</span>
+        <span className={styles.cursorPlus}>+</span>
       </div>
     </section>
   );
